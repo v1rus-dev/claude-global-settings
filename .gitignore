@@ -16,10 +16,6 @@
 !.github/
 !.github/**
 
-# === HOOKS ===
-!hooks/
-!hooks/**
-
 # === SCRIPTS ===
 !scripts/
 !scripts/**

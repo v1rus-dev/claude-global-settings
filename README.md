@@ -6,7 +6,6 @@ Shared [Claude Code](https://claude.ai/claude-code) configuration synced across 
 
 - `settings.json` -- hooks, permissions, enabled plugins, marketplace sources
 - `CLAUDE.md` -- global instructions loaded every session
-- `hooks/` -- shell hooks for session automation and safety guards (private `mempal` hooks excluded)
 - `scripts/` -- helper scripts (`gh` toolkit, ...)
 - `setup.sh`, `statusline-command.sh`, `.pre-commit-config.yaml`, `.github/` -- bootstrap, status line, secret-scanning CI
 
