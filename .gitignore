@@ -57,11 +57,8 @@ credentials.md
 swarm-report/
 
 # Private local tooling — never publish (hooks/** and scripts/** are allowlisted above)
-hooks/rtk-rewrite.sh
-hooks/.rtk-hook.sha256
 hooks/mempal_precompact_hook.sh
 hooks/mempal_save_hook.sh
-RTK.md
 projects/
 backups/
 

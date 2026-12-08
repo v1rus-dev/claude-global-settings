@@ -7,7 +7,7 @@ Shared [Claude Code](https://claude.ai/claude-code) configuration synced across 
 - `settings.json` -- hooks, permissions, enabled plugins, marketplace sources
 - `CLAUDE.md` -- global instructions loaded every session
 - `rules/` -- modular rule files (orchestration, QA, external sources, style, git workflow, ...)
-- `hooks/` -- shell hooks for session automation and safety guards (private `rtk`/`mempal` hooks excluded)
+- `hooks/` -- shell hooks for session automation and safety guards (private `mempal` hooks excluded)
 - `agents/` -- custom agent definitions
 - `agent-references/` -- agent-scoped reference docs read explicitly by specialist agents (Compose / Swift UI); file-scoped Kotlin rules live in `rules/`
 - `skills/` -- custom skills (directories only, not symlinks)
@@ -16,7 +16,7 @@ Shared [Claude Code](https://claude.ai/claude-code) configuration synced across 
 
 ## What stays local
 
-`.credentials.json`, `credentials.md`, `channels/`, `settings.local.json`, `installed_plugins.json`, `mcp-needs-auth-cache.json`, `*.jsonl` (incl. `history.jsonl`), `projects/`, `swarm-report/`, project/session memory, caches, debug logs, `*.remote` conflict files, private `rtk`/`mempal` hooks.
+`.credentials.json`, `credentials.md`, `channels/`, `settings.local.json`, `installed_plugins.json`, `mcp-needs-auth-cache.json`, `*.jsonl` (incl. `history.jsonl`), `projects/`, `swarm-report/`, project/session memory, caches, debug logs, `*.remote` conflict files, private `mempal` hooks.
 
 ## Setup
 
