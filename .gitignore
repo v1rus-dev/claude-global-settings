@@ -1,43 +1,9 @@
-# Deny all by default
+# Deny all by default: only the files bootstrap.sh applies are tracked.
 *
 
-# === CONFIGURATION ===
 !.gitignore
-!.gitattributes
 !README.md
-!setup.sh
+!bootstrap.sh
 !settings.json
 !mcp-servers.json
 !CLAUDE.md
-!statusline-command.sh
-!.pre-commit-config.yaml
-
-# === CI / SECURITY ===
-!.github/
-!.github/**
-
-# === SCRIPTS ===
-!scripts/
-!scripts/**
-
-
-# === FORCE EXCLUDE ===
-temp/
-.credentials.json
-agent-memory/
-channels/
-mcp-needs-auth-cache.json
-credentials.md
-*.jsonl
-*.remote
-swarm-report/
-
-# Private local tooling — never publish (hooks/** and scripts/** are allowlisted above)
-hooks/mempal_precompact_hook.sh
-hooks/mempal_save_hook.sh
-projects/
-backups/
-
-# Claude-app managed skill dirs (soft-deleted + cloud-sync buckets) 
-skills/.trash/
-skills/synced/

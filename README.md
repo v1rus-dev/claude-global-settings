@@ -1,51 +1,49 @@
 # Claude Code Global Settings
 
-Shared [Claude Code](https://claude.ai/claude-code) configuration synced across machines via git.
+Shared [Claude Code](https://claude.ai/claude-code) settings, applied to a machine with
+`bootstrap.sh`. `~/.claude` itself is not a clone of this repo.
 
-## What's synced
+## What's here
 
-- `settings.json` -- hooks, permissions, enabled plugins, marketplace sources
-- `CLAUDE.md` -- global instructions loaded every session
-- `scripts/` -- helper scripts (`gh` toolkit, ...)
-- `setup.sh`, `statusline-command.sh`, `.pre-commit-config.yaml`, `.github/` -- bootstrap, status line, secret-scanning CI
+- `settings.json` — shared preferences, enabled plugins and their marketplaces. No hooks and
+  nothing machine-specific: tools such as Orca write their own hooks into the live file.
+- `CLAUDE.md` — global notes loaded every session (kept minimal).
+- `mcp-servers.json` — user-scope MCP servers to register.
+- `bootstrap.sh` — applies the above.
 
-Engineering standards (rules, agents, skills, commands) are not kept here: they ship as the
-`v1rus-dev` Claude Code plugins (`v1rus-dev/v1rus-claude-plugins`). This repo holds only
-machine-level settings.
+Engineering standards (rules, agents, skills, commands, safety hooks) are not kept here: they ship
+as the `v1rus-dev` Claude Code plugins
+([`v1rus-dev/v1rus-claude-plugins`](https://github.com/v1rus-dev/v1rus-claude-plugins)).
 
-## What stays local
-
-`.credentials.json`, `credentials.md`, `channels/`, `settings.local.json`, `installed_plugins.json`, `mcp-needs-auth-cache.json`, `*.jsonl` (incl. `history.jsonl`), `projects/`, `swarm-report/`, project/session memory, caches, debug logs, `*.remote` conflict files, private `mempal` hooks.
-
-## Setup
-
-### New machine (no `~/.claude`)
+## Apply on a machine
 
 ```bash
-git clone https://github.com/v1rus-dev/claude-global-settings.git ~/.claude
+git clone https://github.com/v1rus-dev/claude-global-settings.git ~/develop/claude-global-settings
+cd ~/develop/claude-global-settings
+./bootstrap.sh --dry-run   # see what would change
+./bootstrap.sh
 ```
 
-### Existing machine (already has `~/.claude`)
+What it does (safe to re-run; macOS and Linux; needs `python3`, plus the `claude` CLI for step 3):
+
+1. **Merges `settings.json`** into `~/.claude/settings.json`: keys from this repo are added or
+   updated, every other key in the live file is kept (Orca hooks, local preferences).
+2. **Installs `CLAUDE.md`** if it differs.
+3. **Adds missing marketplaces and installs missing plugins** from `settings.json`, and
+   **registers MCP servers** from `mcp-servers.json` (skip with `--no-install`).
+
+Files it changes are backed up first to `~/.claude/backups/bootstrap-<timestamp>/`. It never runs
+git and never replaces the live settings wholesale.
+
+To try plugins from a local checkout before they are pushed, register that checkout under the same
+marketplace name first; bootstrap leaves an already-registered marketplace alone:
 
 ```bash
-bash ~/.claude/setup.sh
-# or if ~/.claude is not yet a repo:
-git clone https://github.com/v1rus-dev/claude-global-settings.git /tmp/claude-settings \
-  && bash /tmp/claude-settings/setup.sh \
-  && rm -rf /tmp/claude-settings
+claude plugin marketplace add ~/develop/v1rus-claude-plugins
 ```
 
-The setup script creates a full backup before any changes, adds `csync` alias, and rolls back on failure.
+## Changing settings
 
-## Sync
-
-**Pull** is automatic -- `SessionStart` hook runs `git pull --rebase` at the beginning of every Claude Code session.
-
-**Push** is manual -- run `csync` after changing settings, hooks, or skills.
-
-On conflict, both scripts save remote versions as `*.remote` files. Claude auto-merges them at session start (see `CLAUDE.md`), or you can merge manually and run `csync`.
-
-## Portability
-
-- Use `$HOME/.claude/...` in paths, never `/Users/<username>/...`
-- `.gitignore` uses a whitelist: everything ignored by default, only portable files allowed
+Edit the file here, commit, push, and run `./bootstrap.sh` on each machine. Do not copy the live
+`~/.claude/settings.json` back into this repo: it carries tool-generated hooks and machine-specific
+keys.
