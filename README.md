@@ -6,13 +6,13 @@ Shared [Claude Code](https://claude.ai/claude-code) configuration synced across 
 
 - `settings.json` -- hooks, permissions, enabled plugins, marketplace sources
 - `CLAUDE.md` -- global instructions loaded every session
-- `rules/` -- modular rule files (orchestration, QA, external sources, style, git workflow, ...)
 - `hooks/` -- shell hooks for session automation and safety guards (private `mempal` hooks excluded)
-- `agents/` -- custom agent definitions
-- `agent-references/` -- agent-scoped reference docs read explicitly by specialist agents (Compose / Swift UI); file-scoped Kotlin rules live in `rules/`
-- `skills/` -- custom skills (directories only, not symlinks)
 - `scripts/` -- helper scripts (`gh` toolkit, ...)
 - `setup.sh`, `statusline-command.sh`, `.pre-commit-config.yaml`, `.github/` -- bootstrap, status line, secret-scanning CI
+
+Engineering standards (rules, agents, skills, commands) are not kept here: they ship as the
+`v1rus-dev` Claude Code plugins (`v1rus-dev/v1rus-claude-plugins`). This repo holds only
+machine-level settings.
 
 ## What stays local
 

@@ -16,29 +16,9 @@
 !.github/
 !.github/**
 
-# === RULES ===
-!rules/
-!rules/**
-
 # === HOOKS ===
 !hooks/
 !hooks/**
-
-# === COMMANDS ===
-!commands/
-!commands/**
-
-# === AGENTS ===
-!agents/
-!agents/**
-!agent-references/
-!agent-references/**
-
-# === SKILLS (local directories only, not symlinks) ===
-!skills/
-!skills/*/
-!skills/*/*
-!skills/*/**
 
 # === SCRIPTS ===
 !scripts/
