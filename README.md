@@ -27,7 +27,10 @@ cd ~/develop/claude-global-settings
 What it does (safe to re-run; macOS and Linux; needs `python3`, plus the `claude` CLI for step 3):
 
 1. **Merges `settings.json`** into `~/.claude/settings.json`: keys from this repo are added or
-   updated, every other key in the live file is kept (Orca hooks, local preferences).
+   updated, every other key in the live file is kept (Orca hooks, local preferences). A value
+   set outside this repo (by hand or by another tool) is kept and reported; `--force` replaces
+   it. What bootstrap applied is recorded in `~/.claude/.claude-global-settings.applied.json`,
+   so a value it set itself is still updated when this repo changes it.
 2. **Installs `CLAUDE.md`** if it differs.
 3. **Adds missing marketplaces and installs missing plugins** from `settings.json`, and
    **registers MCP servers** from `mcp-servers.json` (skip with `--no-install`).
@@ -44,6 +47,8 @@ claude plugin marketplace add ~/develop/v1rus-claude-plugins
 
 ## Changing settings
 
-Edit the file here, commit, push, and run `./bootstrap.sh` on each machine. Do not copy the live
+Edit the file here, commit, push, and run `./bootstrap.sh` on each machine. Never declare `hooks`
+or `statusLine` here: other tools write them into the live file, and bootstrap refuses a repo that
+declares them (hooks ship in plugins). Do not copy the live
 `~/.claude/settings.json` back into this repo: it carries tool-generated hooks and machine-specific
 keys.

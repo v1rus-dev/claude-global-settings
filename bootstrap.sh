@@ -4,10 +4,12 @@
 #   ./bootstrap.sh              apply: merge settings.json, install CLAUDE.md, plugins, MCP servers
 #   ./bootstrap.sh --dry-run    show what would change, touch nothing
 #   ./bootstrap.sh --no-install merge files only; skip `claude plugin` / `claude mcp` calls
+#   ./bootstrap.sh --force      also replace values that were set outside this repo
 #
 # ~/.claude is NOT a clone of this repo. The script never runs git and never replaces
 # settings.json wholesale: keys from this repo are merged into the live file, and every key it
-# does not declare (hooks written by Orca or other tools, local preferences) stays as it is.
+# does not declare (hooks written by Orca or other tools, local preferences) stays as it is,
+# and a value set outside this repo is not replaced without --force.
 # Files it changes are backed up first to ~/.claude/backups/bootstrap-<timestamp>/.
 # Works with the bash 3.2 that macOS ships, and on Linux. Needs python3; plugins and MCP
 # servers also need the `claude` CLI on PATH.
@@ -18,18 +20,21 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 DRY_RUN=0
 INSTALL=1
+FORCE=0
 
 for arg in "$@"; do
   case "$arg" in
     --dry-run)    DRY_RUN=1 ;;
     --no-install) INSTALL=0 ;;
-    -h|--help)    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --force)      FORCE=1 ;;
+    -h|--help)    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
 done
 
 command -v python3 >/dev/null 2>&1 || { echo "python3 is required." >&2; exit 1; }
 
+STATE_FILE="$CLAUDE_DIR/.claude-global-settings.applied.json"   # values bootstrap applied
 BACKUP_DIR="$CLAUDE_DIR/backups/bootstrap-$(date +%Y%m%d-%H%M%S)-$$"
 BACKED_UP=0
 backup() {  # backup <file>: copy once into this run's backup dir
@@ -41,24 +46,42 @@ backup() {  # backup <file>: copy once into this run's backup dir
 
 say() { printf '%s\n' "$*"; }
 
-# --- settings.json: deep merge, repo keys win, everything else kept -------------------------
+# --- settings.json: deep merge, everything the repo does not declare is kept ----------------
+# Values bootstrap applied are recorded in $STATE_FILE. A repo value replaces a live one only
+# when the live value is still the one bootstrap applied last time (or with --force): a value
+# another tool or the user set by hand is kept and reported. Keys owned by other tools (hooks,
+# statusLine) must not be declared in this repo at all.
 merge_settings() {
-  local repo_file="$REPO_DIR/settings.json" live_file="$CLAUDE_DIR/settings.json" merged
-  merged="$(mktemp)"
-  # Exit 0 = changed (merged written), 3 = already up to date.
+  local repo_file="$REPO_DIR/settings.json" live_file="$CLAUDE_DIR/settings.json"
+  local merged state_out
+  merged="$(mktemp)"; state_out="$(mktemp)"
+  # Exit 0 = changed (merged written), 3 = already up to date, 5 = repo declares a reserved key.
   set +e
-  python3 - "$repo_file" "$live_file" "$merged" <<'PY'
+  python3 - "$repo_file" "$live_file" "$merged" "$STATE_FILE" "$state_out" "$FORCE" <<'PY'
 import json, os, sys
 
-repo_path, live_path, out_path = sys.argv[1:4]
+repo_path, live_path, out_path, state_path, state_out, force = sys.argv[1:7]
+force = force == "1"
 repo = json.load(open(repo_path))
+
+RESERVED = ("hooks", "statusLine")   # written by other tools; this repo never declares them
+bad = [k for k in RESERVED if k in repo]
+if bad:
+    print(f"  {repo_path} declares {', '.join(bad)}: these keys belong to other tools "
+          "(ship hooks in a plugin instead); nothing was changed", file=sys.stderr)
+    sys.exit(5)
+
 try:
     live = json.load(open(live_path)) if os.path.exists(live_path) else {}
 except ValueError as e:
     print(f"  {live_path}: invalid JSON ({e}); fix it by hand, nothing was changed", file=sys.stderr)
     sys.exit(4)
+try:
+    applied = json.load(open(state_path)) if os.path.exists(state_path) else {}
+except ValueError:
+    applied = {}
 
-changes = []
+changes, kept = [], []
 
 def merge(dst, src, path):
     for key, val in src.items():
@@ -70,12 +93,26 @@ def merge(dst, src, path):
                 if item not in dst[key]:
                     dst[key].append(item)
                     changes.append(f"  + {here}[]: {json.dumps(item)[:80]}")
-        elif dst.get(key) != val:
-            verb = "~" if key in dst else "+"
+        elif key not in dst:
             dst[key] = val
-            changes.append(f"  {verb} {here} = {json.dumps(val)[:80]}")
+            applied[here] = val
+            changes.append(f"  + {here} = {json.dumps(val)[:80]}")
+        elif dst[key] == val:
+            applied[here] = val
+        elif force or (here in applied and applied[here] == dst[key]):
+            dst[key] = val
+            applied[here] = val
+            changes.append(f"  ~ {here} = {json.dumps(val)[:80]}")
+        else:
+            kept.append(f"  ! {here}: kept live {json.dumps(dst[key])[:60]}, "
+                        f"repo wants {json.dumps(val)[:60]} (set elsewhere; --force to replace)")
 
 merge(live, repo, "")
+with open(state_out, "w") as f:
+    json.dump(applied, f, indent=2, ensure_ascii=False, sort_keys=True)
+    f.write("\n")
+if kept:
+    print("\n".join(kept))
 if not changes:
     sys.exit(3)
 print("\n".join(changes))
@@ -97,11 +134,15 @@ PY
       say "settings.json: merged"
     fi
   else
-    rm -f "$merged"
+    rm -f "$merged" "$state_out"
     say "settings.json: merge failed" >&2
     exit 1
   fi
-  [ -z "$merged" ] || rm -f "$merged"
+  if [ "$DRY_RUN" -eq 0 ] && ! { [ -f "$STATE_FILE" ] && cmp -s "$state_out" "$STATE_FILE"; }; then
+    mkdir -p "$CLAUDE_DIR"
+    cat "$state_out" > "$STATE_FILE"
+  fi
+  rm -f "$merged" "$state_out"
 }
 
 # --- CLAUDE.md: repo-owned, replaced when different (old copy backed up) --------------------
