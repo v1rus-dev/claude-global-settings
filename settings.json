@@ -2,7 +2,6 @@
   "enabledPlugins": {
     "ast-index@ast-index-marketplace": true,
     "ksrc@respawn-tools": true,
-    "maven-mcp@krozov-ai-tools": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "v1rus-core@v1rus-dev": true,
     "v1rus-kotlin@v1rus-dev": true,
@@ -21,12 +20,6 @@
       "source": {
         "source": "github",
         "repo": "respawn-llc/claude-plugin-marketplace"
-      }
-    },
-    "krozov-ai-tools": {
-      "source": {
-        "source": "github",
-        "repo": "kirich1409/krozov-ai-tools"
       }
     },
     "v1rus-dev": {
